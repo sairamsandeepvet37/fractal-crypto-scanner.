@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020"><meta name="description" content="Multi-exchange crypto spot and perpetual C2 liquidity sweep scanner.">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/icon-192.png">
+<title>Fractal Crypto Scanner</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a2d;--panel2:#18233a;--line:#273550;--muted:#93a4bf;--text:#edf3ff;--green:#26d69a;--red:#ff647c;--blue:#76a9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Segoe UI,Arial}
+header{padding:22px 28px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:750;letter-spacing:.2px}.sub{color:var(--muted);font-size:12px}
+.wrap{max-width:1450px;margin:auto;padding:22px 26px}
+.toolbar,.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.toolbar{padding:15px;display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:18px}
+label{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+select,input,button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font:inherit}
+button{cursor:pointer;font-weight:650}button.primary{background:#315da9;border-color:#4776c7}button:hover{filter:brightness(1.12)}
+.field{min-width:140px}.checks{display:flex;gap:8px;flex-wrap:wrap}.checks label{display:flex;align-items:center;gap:5px;background:var(--panel2);padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:0;color:var(--text)}
+input[type=checkbox]{accent-color:#76a9ff}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{padding:16px}.stat small{color:var(--muted)}.num{font-size:27px;font-weight:750;margin-top:5px}.bull{color:var(--green)}.bear{color:var(--red)}
+.layout{display:grid;grid-template-columns:1fr;gap:16px}.panel{overflow:hidden}.panelhead{padding:15px 17px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h2{font-size:15px;margin:0}.muted{color:var(--muted)}.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #202d44;white-space:nowrap}
+th{font-size:11px;color:var(--muted);font-weight:600;background:#10182a;position:sticky;top:0}td{font-size:12px}
+.pill{display:inline-block;padding:3px 8px;border-radius:99px;font-size:10px;font-weight:700;background:#24334c}
+.pill.up{background:#123d35;color:#5ce4b5}.pill.down{background:#451f2b;color:#ff91a2}
+.empty{padding:38px;text-align:center;color:var(--muted)}.status{font-size:11px;color:var(--muted)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e2a94f;margin-right:6px}
+.note{padding:14px 17px;color:var(--muted);font-size:11px;line-height:1.65;border-top:1px solid var(--line)}
+a{color:var(--blue);text-decoration:none}.actions{display:flex;gap:8px;align-items:center}
+@media(max-width:800px){.wrap{padding:14px}.stats{grid-template-columns:repeat(2,1fr)}header{padding:16px}.toolbar .field{flex:1;min-width:125px}}
+@media(max-width:520px){header{align-items:flex-start}.brand{font-size:18px}.actions{width:100%;justify-content:space-between}.toolbar{gap:9px}.toolbar .field{min-width:calc(50% - 8px)}.toolbar>div[style]{min-width:100%!important}.checks{gap:5px}.checks label{padding:7px 8px}button{padding:9px 10px}.num{font-size:23px}td,th{padding:10px} }
+</style></head>
+<body>
+<header><div><div class="brand">◈ FRACTAL <span style="color:var(--blue)">SCANNER</span></div><div class="sub">Multi-exchange spot & perpetual market screener</div></div><div class="actions"><span class="status" id="lastRun">Not scanned yet</span><button id="installBtn" hidden>＋ Install app</button><button class="primary" id="scanBtn">↻ Scan markets</button></div></header>
+<main class="wrap">
+<section class="toolbar">
+ <div class="field"><label>Exchange</label><select id="exchange"><option value="all">All exchanges</option><option>Binance</option><option>OKX</option><option>Bybit</option><option>Kraken</option><option>Coinbase</option></select></div>
+ <div class="field"><label>Market</label><select id="market"><option value="both">Spot + Perpetuals</option><option value="spot">Spot only</option><option value="perp">Perpetuals only</option></select></div>
+ <div class="field"><label>Direction</label><select id="direction"><option value="all">Bullish + Bearish</option><option value="bullish">Bullish only</option><option value="bearish">Bearish only</option></select></div>
+ <div class="field"><label>Minimum 24h quote volume (USD)</label><select id="volume"><option value="0">No minimum</option><option value="1000000">$1M</option><option value="5000000">$5M</option><option value="10000000">$10M</option><option value="25000000">$25M</option></select></div>
+ <div style="flex:1;min-width:260px"><label>Timeframes</label><div class="checks" id="tfChecks"></div></div>
+ <button id="resetBtn">Reset</button>
+</section>
+<section class="stats">
+ <div class="stat"><small>Qualified setups</small><div class="num" id="total">—</div></div>
+ <div class="stat"><small>Bullish C2 sweeps</small><div class="num bull" id="bullCount">—</div></div>
+ <div class="stat"><small>Bearish C2 sweeps</small><div class="num bear" id="bearCount">—</div></div>
+ <div class="stat"><small>Exchanges connected</small><div class="num" id="exchangeCount">0/5</div></div>
+</section>
+<section class="layout"><div class="panel">
+ <div class="panelhead"><div><h2>Qualified C2 liquidity sweeps</h2><div class="sub">Only fully closed candles are evaluated</div></div><div class="actions"><input id="search" placeholder="Search symbol…" style="width:155px"><span class="status" id="resultCount">0 results</span></div></div>
+ <div class="tablewrap"><table><thead><tr><th>Symbol</th><th>Exchange</th><th>Market</th><th>Timeframe</th><th>Setup</th><th>Prior level swept</th><th>C2 close</th><th>24h volume</th><th>Chart</th></tr></thead><tbody id="rows"><tr><td colspan="9" class="empty">Click “Scan markets” to fetch public exchange data.</td></tr></tbody></table></div>
+ <div class="note"><b>Strategy assumption:</b> Bullish C2 = closed candle trades below the previous candle low and closes back above that low. Bearish C2 = closed candle trades above the previous candle high and closes back below that high. This is implemented as a one-candle liquidity sweep/reclaim. It is a practical interpretation of “C2 = sweep”; verify it matches your exact fractal rules before relying on signals. No trades are placed.</div>
+</div></section>
+<div class="note" style="padding-left:0;border:0">Market data is public and read-only. Exchange availability, contract eligibility, rate limits and regional restrictions vary. This scanner is informational, not investment advice.</div>
+</main>
+<script>
+const TFS=["1W","1D","4H","1H","15m"];
+const tfBox=document.getElementById('tfChecks');
+TFS.forEach(tf=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" value="${tf}" checked> ${tf}`;tfBox.appendChild(l)});
+let allRows=[];
+const $=id=>document.getElementById(id);
+const fmt=n=>{if(!Number.isFinite(+n))return "—";let x=+n;if(x>=1e9)return "$"+(x/1e9).toFixed(2)+"B";if(x>=1e6)return "$"+(x/1e6).toFixed(2)+"M";if(x>=1e3)return "$"+(x/1e3).toFixed(1)+"K";return "$"+x.toFixed(0)};
+function filtered(){let ex=$('exchange').value,m=$('market').value,d=$('direction').value,v=+$('volume').value,q=$('search').value.toLowerCase();return allRows.filter(r=>(ex==='all'||r.exchange===ex)&&(m==='both'||r.market===m)&&(d==='all'||r.direction===d)&&r.volume>=v&&r.symbol.toLowerCase().includes(q))}
+function render(){let rs=filtered();$('resultCount').textContent=rs.length+' results';$('total').textContent=rs.length;$('bullCount').textContent=rs.filter(x=>x.direction==='bullish').length;$('bearCount').textContent=rs.filter(x=>x.direction==='bearish').length;
+$('rows').innerHTML=rs.length?rs.sort((a,b)=>b.volume-a.volume).map(r=>`<tr><td><b>${r.symbol}</b></td><td>${r.exchange}</td><td>${r.market==='perp'?'Perpetual':'Spot'}</td><td>${r.tf}</td><td><span class="pill ${r.direction==='bullish'?'up':'down'}">${r.direction.toUpperCase()} C2</span></td><td>${Number(r.swept).toPrecision(7)}</td><td>${Number(r.close).toPrecision(7)}</td><td>${fmt(r.volume)}</td><td><a href="${r.chart}" target="_blank" rel="noopener">Open ↗</a></td></tr>`).join(''):`<tr><td colspan="9" class="empty">No matching setups. Try more timeframes or lower the volume filter.</td></tr>`}
+async function scan(){const btn=$('scanBtn');btn.disabled=true;btn.textContent='Scanning…';$('lastRun').textContent='Fetching exchange candles…';try{const tfs=[...tfBox.querySelectorAll('input:checked')].map(x=>x.value);const params=new URLSearchParams({exchange:$('exchange').value,market:$('market').value,timeframes:tfs.join(',')});const res=await fetch('/api/scan?'+params);if(!res.ok)throw new Error('Scanner API returned '+res.status);const data=await res.json();allRows=data.results||[];$('exchangeCount').textContent=(data.connected||0)+'/5';$('lastRun').textContent=`Scanned ${new Date().toLocaleTimeString()} · ${data.scanned||0} markets checked`;render();if(data.errors?.length)console.warn('Exchange notes:',data.errors)}catch(e){$('lastRun').textContent='API unavailable: '+e.message;$('rows').innerHTML=`<tr><td colspan="9" class="empty">Could not reach scanner API. Start the backend using the README instructions.<br>${e.message}</td></tr>`}finally{btn.disabled=false;btn.textContent='↻ Scan markets'}}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false;});
+$('installBtn').onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('installBtn').hidden=true;};
+window.addEventListener('appinstalled',()=>{$('installBtn').hidden=true;});
+if('serviceWorker' in navigator && location.protocol!=='file:'){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(console.warn));}
+$('scanBtn').onclick=scan;['exchange','market','direction','volume','search'].forEach(id=>$(id).addEventListener('input',render));$('resetBtn').onclick=()=>{$('exchange').value='all';$('market').value='both';$('direction').value='all';$('volume').value='0';$('search').value='';tfBox.querySelectorAll('input').forEach(x=>x.checked=true);render()}; 
+</script></body></html>
